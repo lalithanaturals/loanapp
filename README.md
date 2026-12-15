@@ -19,3 +19,7 @@ Open `index.html`, or turn on GitHub Pages for the `main` branch (Settings, Page
 ## Where loans are saved
 
 In the browser (`localStorage`, key `loan-book`). Loans do not sync between devices, and clearing browser data removes them. No loan data is stored in this repository.
+
+## Releasing a new version
+
+Raise `VERSION` in `index.html` and push. Pages that are already open check the site every 5 minutes, and whenever someone returns to them, then offer to reload.

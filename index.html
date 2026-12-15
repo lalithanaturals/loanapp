@@ -48,12 +48,12 @@ summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:#e5fe40;color:#0d0d0d;border-bottom:1px solid #0d0d0d}header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-block:16px}header h1{font-size:30px}
+header{background:#e5fe40;color:#0d0d0d;border-bottom:1px solid #0d0d0d}header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-block:16px}header h1{font-size:30px}#ver{display:inline-block;background:#0d0d0d;color:#e5fe40;font-size:13px;font-weight:800;line-height:1;padding:5px 8px;margin-bottom:8px}
 .skins{display:grid;grid-template-columns:1fr 1fr;border:1px solid #0d0d0d;box-shadow:2px 2px 0 #0d0d0d}.skins button{border:0;background:#fff;color:#0d0d0d;min-height:44px;padding:6px 14px;font-size:14px;font-weight:800;transition:background-color .25s,color .25s}.skins button[aria-pressed=true]{background:#0d0d0d;color:#fff}.skins button:focus-visible{outline-color:#4a25b3}
 nav{position:relative;display:grid;grid-template-columns:1fr 1fr;max-width:380px;margin-block:20px;border:1px solid var(--bd)}nav button{position:relative;min-height:48px;border:0;background:none;font-weight:800;transition:color .3s}nav button[aria-current=page]{color:#fff}
 #ind{position:absolute;inset:0 50% 0 0;background:var(--pur);box-shadow:3px 3px 0 var(--pure);transition:transform .5s var(--ease)}nav[data-p=loans] #ind{transform:translateX(100%)}
 </style>
-<header><div class="wrap"><h1>Loan Return Book</h1><div class="skins" role="group" aria-label="Theme"><button data-skin="light">NeoPOP Light</button><button data-skin="dark">NeoPOP Dark</button></div></div></header>
+<header><div class="wrap"><div><p id="ver"></p><h1>Loan Return Book</h1></div><div class="skins" role="group" aria-label="Theme"><button data-skin="light">NeoPOP Light</button><button data-skin="dark">NeoPOP Dark</button></div></div></header>
 <div class="wrap"><nav aria-label="Pages"><span id="ind"></span><button data-go="calculate">Calculate</button><button data-go="loans">My loans <span id="cnt"></span></button></nav></div>
 <style>
 #calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start;padding-bottom:72px}#form,#res{display:grid;gap:24px}@media(max-width:860px){#calc{grid-template-columns:minmax(0,1fr)}}
@@ -111,9 +111,12 @@ dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:
 <label class="chk"><input type="checkbox" id="pclose">This closes the loan</label><p id="perr" class="bad" role="alert"></p><div class="g"><button class="btn">Save payment</button><button type="button" class="t" data-x>Cancel</button></div></form></dialog>
 <dialog id="askdlg" class="card pink" aria-labelledby="askt"><h3 class="hd" id="askt"></h3><div class="bd"><p id="askp"></p><div class="g"><button class="btn red" id="askyes" type="button">Delete</button><button type="button" class="t" data-x>Keep it</button></div></div></dialog>
 <dialog id="done" class="card" aria-labelledby="dt"><div class="bd"><div id="bits" aria-hidden="true"></div><div class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="46" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2 id="dt"></h2><p class="big" id="da"></p><p class="mu" id="dd"></p><button class="btn" type="button" data-x>Done</button><div class="left" aria-hidden="true"><i></i></div></div></dialog>
+<dialog id="newver" class="card lime" aria-labelledby="nvt"><h3 class="hd" id="nvt">New version available</h3><div class="bd"><p id="nvp"></p><div class="g"><button class="btn" id="nvgo" type="button">Reload now</button><button type="button" class="t" data-x>Later</button></div></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 {
+/* raise this with every release: open pages compare it with the copy on the site */
+const VERSION='2.1';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nf=n=>Math.round(n).toLocaleString('en-IN'),rs=n=>'₹'+nf(n);
 /* dates: ISO strings, worked out in UTC so no time zone can shift a day */
@@ -284,6 +287,16 @@ let page='';function go(p,h=true){const nav=document.querySelector('nav');nav.da
 const route=()=>go(location.hash==='#loans'?'loans':'calculate',false);addEventListener('hashchange',route);
 const skin=()=>{putSkin();press('skin',skinNow())};document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('loan-skin',b.dataset.skin)}catch(e){}document.documentElement.classList.toggle('pop-dark',b.dataset.skin==='dark');press('skin',b.dataset.skin)});
 const themeObs=new MutationObserver(skin);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',skin);
+/* new version check, on the website only: Claude updates its own copy */
+$('ver').textContent='v'+VERSION;
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false};
+let asked=VERSION,checked=0;
+async function check(){if(window.claude||!location.protocol.startsWith('http')||document.hidden||Date.now()-checked<60000)return;checked=Date.now();
+ try{const q=await fetch(location.href.split('#')[0],{cache:'reload'});if(!q.ok)return;const v=(await q.text()).match(/const VERSION='(\d+(?:\.\d+)*)'/)?.[1];
+  if(!v||!newer(v,asked))return;if(edit||document.querySelector('dialog[open]')){checked=0;setTimeout(check,30000);return}
+  asked=v;$('nvp').textContent='Version '+v+' is ready. You are using '+VERSION+'. Your saved loans stay as they are.';$('newver').showModal()}catch(e){}}
+$('nvgo').onclick=()=>{$('nvgo').disabled=true;location.reload()};
+setTimeout(check,3000);setInterval(check,300000);document.addEventListener('visibilitychange',check);addEventListener('online',check);
 let day=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&day!==today()){day=today();draw()}});
 skin();fill();calc();route();draw();
 const slow=setTimeout(()=>note('Your saved loans can’t be reached yet. Still trying. The calculator works meanwhile.'),10000);

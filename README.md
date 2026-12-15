@@ -9,11 +9,12 @@ Open `index.html`, or turn on GitHub Pages for the `main` branch (Settings, Page
 ## How interest is worked out
 
 - `2/-` means ₹2 a month on every ₹100 (24% a year). One fixed rupee amount is also supported.
-- Tenure in days counts 30 days as one month.
+- Repay daily, monthly, or all at the end. Daily payments count 30 days as one month.
+- A loan can have no end date: interest keeps running until the principal is returned, and each payment is marked as interest or part of the principal.
 - With principal: each payment is an equal share of the principal plus interest, charged on the principal still left or on the full amount.
 - Without principal: interest each time, principal on the last day.
 - All at the end: principal and interest together on the last day.
-- Closing early: payments clear interest first, then principal. Unpaid interest earns no interest.
+- Closing a fixed-term loan early: payments clear interest first, then principal. Unpaid interest earns no interest.
 
 ## Where loans are saved
 

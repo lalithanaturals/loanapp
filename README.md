@@ -21,7 +21,8 @@ Anyone can press Sign in with Google on the Dashboard. Their loans are kept in o
 
 - The Client ID is in `src/page.html`. It is not a secret. It works only on the origins listed for it in Google Cloud.
 - Sign-in lasts about an hour. After that the app shows the last copy and asks for one tap to continue.
-- Email reminders still need each person's own Apps Script. Connecting one moves the loans from Drive to their Google Sheet.
+- Google Calendar reminders: the Reminders page can create a Loan payments calendar in their account, with a phone alert and an email the day before each payment and on the day. It asks for `calendar.app.created`, which reaches only that calendar, and needs the Google Calendar API enabled in the Cloud project. It is not shown for the Lalitha Naturals book.
+- Emails with a Paid button still need each person's own Apps Script. Connecting one moves the loans from Drive to their Google Sheet.
 - https://lalithanaturals.github.io/loanapp/?own hides the Lalitha Naturals book on that device.
 
 ## How interest is worked out

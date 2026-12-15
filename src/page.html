@@ -139,6 +139,7 @@ dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:
 <section class="card sun up" style="--i:1"><h3 class="hd">{{cal}}Next reminders</h3><div class="bd" id="rnext" style="gap:0;padding-block:8px"></div></section>
 <section class="card sky up" style="--i:2"><h3 class="hd">{{more}}Settings</h3><form class="bd" id="mailform" novalidate><div><label class="f" for="cmail">{{mail}}Send reminders to</label><input class="in" id="cmail" type="email"></div><div class="g"><button class="btn r">{{save}}Save email</button><button class="t r bad" type="button" id="unlink">{{undo}}Disconnect device</button></div></form></section></div>
 </div></main>
+<footer class="wrap" style="padding-bottom:88px;font-size:14px"><a href="https://lalithanaturals.github.io/loanapp/privacy.html" style="color:var(--mu);display:inline-block;padding:12px 0">Privacy policy</a></footer>
 <dialog id="paydlg" class="card mint" aria-labelledby="payt"><h3 class="hd" id="payt">{{wallet}}Record payment</h3><form id="payform" class="bd" novalidate><p id="payinfo" class="mu"></p>
 <div id="ptobox"><p class="f">This payment is for</p><div class="g"><button type="button" class="t" data-to="">Interest</button><button type="button" class="t" data-to="p">Part of principal</button></div></div><div class="g" id="payq"></div>
 <div class="g"><div><label class="f" for="pamt">Amount paid</label><input class="in" id="pamt" inputmode="numeric" autocomplete="off"></div><div><label class="f" for="pdate">Paid on</label><input class="in" type="date" id="pdate"></div></div>
@@ -150,7 +151,7 @@ dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:
 <script>
 {
 /* raise this with every release: open pages compare it with the copy on the site */
-const VERSION='3.4';
+const VERSION='3.5';
 const $=i=>document.getElementById(i),ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=s=>{const t=String(s).replace(/[,\s₹]/g,'').replace(/\/-?$/,'');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN};

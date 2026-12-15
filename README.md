@@ -13,11 +13,16 @@ Reminders need one Google Apps Script in your own account. The steps are at the 
 - An email goes out the day before a payment and on the day, between 7 and 8 am. Daily loans get one each morning.
 - Paid and Will pay tomorrow in the email update the app.
 
-Until then, loans are saved only in the browser. The email address, PIN and loans are never stored in this repository.
+Without reminders or Google sign-in, loans are saved only in the browser. The email address, PIN and loans are never stored in this repository.
 
-## Keeping your own book
+## Sign in with Google
 
-Anyone else can use the app with their own Google account: open https://lalithanaturals.github.io/loanapp/?own and follow the Reminders page. Their loans go to their own Google Sheet.
+Anyone can press Sign in with Google on the Dashboard. Their loans are kept in one file, `Loan Return Book data.json`, in their own Google Drive. The app asks only for the `drive.file` permission, so it can open that file and nothing else in their Drive. Nothing is sent to the app's owner.
+
+- The Client ID is in `src/page.html`. It is not a secret. It works only on the origins listed for it in Google Cloud.
+- Sign-in lasts about an hour. After that the app shows the last copy and asks for one tap to continue.
+- Email reminders still need each person's own Apps Script. Connecting one moves the loans from Drive to their Google Sheet.
+- https://lalithanaturals.github.io/loanapp/?own hides the Lalitha Naturals book on that device.
 
 ## How interest is worked out
 

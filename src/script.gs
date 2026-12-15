@@ -20,7 +20,7 @@
  * Each email button carries a signature that works for that one payment only.
  * This file is built from src/core.js and src/script.gs. Do not edit the maths here.
  */
-const SCRIPT_VERSION = '1.0';
+const SCRIPT_VERSION = '1.1';
 const APP_URL = 'https://lalithanaturals.github.io/loanapp/';
 const TZ = 'Asia/Kolkata';
 const SEND_HOUR = 7; // reminders go out between 7 and 8 in the morning

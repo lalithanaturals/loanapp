@@ -10,31 +10,34 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const wday=s=>D(s).getUTCDay(),fd=s=>+s.slice(8)+' '+MON[+s.slice(5,7)-1]+' '+s.slice(0,4),fds=s=>+s.slice(8)+' '+MON[+s.slice(5,7)-1]+' '+s.slice(2,4),fdw=s=>WD[wday(s)].slice(0,3)+', '+fd(s);
 const merge=(a,b)=>{const o={...a};for(const k in b){if(b[k]===null)delete o[k];else o[k]=typeof b[k]==='object'&&!Array.isArray(b[k])?merge(o[k]&&typeof o[k]==='object'?o[k]:{},b[k]):b[k]}return o};
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
-function norm(id,d){const l={id,who:str(d.who,60)||'Vendor',phone:str(d.phone,16).replace(/[^\d+]/g,''),amount:+d.amount,kind:d.kind==='fixed'?'fixed':'rate',rate:+d.rate,start:str(d.start,10),unit:d.unit==='days'?'days':'months',tenure:+d.tenure,every:+d.every,way:['with','interest','end'].includes(d.way)?d.way:'interest',basis:d.basis==='full'?'full':'balance',note:str(d.note,120),closed:okDate(str(d.closed,10))?d.closed:'',made:+d.made||0,wd:null,dates:null,promise:null};
+function norm(id,d){const l={id,who:str(d.who,60)||'Vendor',phone:str(d.phone,16).replace(/[^\d+]/g,''),amount:+d.amount,kind:d.kind==='fixed'?'fixed':'rate',rate:+d.rate,start:str(d.start,10),unit:d.unit==='days'?'days':'months',tenure:+d.tenure,every:+d.every,way:['with','interest','end'].includes(d.way)?d.way:'interest',basis:d.basis==='full'?'full':'balance',note:str(d.note,120),closed:okDate(str(d.closed,10))?d.closed:'',made:+d.made||0,wd:null,dates:null,end:'',promise:null};
  if(!okDate(l.start))return null;
  if(l.way!=='end'&&Array.isArray(d.wd)){const w=[...new Set(d.wd.filter(x=>Number.isInteger(x)&&x>=0&&x<7))].sort();if(w.length)l.wd=w}
  if(l.way!=='end'&&Array.isArray(d.dates)){const q=[...new Set(d.dates.filter(x=>okDate(str(x,10))&&x>l.start))].sort().slice(0,400);if(q.length){l.dates=q;l.wd=null;l.unit='days';l.tenure=days(l.start,q[q.length-1])}}
+ if(!l.dates&&l.unit==='months'&&l.tenure>0&&okDate(str(d.end,10))&&d.end>l.start)l.end=d.end;
  if(d.promise&&okDate(str(d.promise.due,10))&&okDate(str(d.promise.on,10)))l.promise={due:d.promise.due,on:d.promise.on};
  l.pays=Object.entries(d.pays||{}).filter(([,p])=>p&&+p.amt>0&&okDate(str(p.date,10))).map(([pid,p])=>({pid,amt:+p.amt,date:p.date,to:p.to==='p'?'p':'',via:p.via==='email'?'email':''})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.pid<b.pid?-1:1);
  return l.amount>0&&l.rate>=0&&Number.isInteger(l.tenure)&&l.tenure>=0&&l.tenure<=3650&&Number.isInteger(l.every)&&l.every>0&&(l.tenure||(l.way!=='with'&&l.kind==='rate'))?l:null}
 /* months passed since the start; left-over days count as 1/30 of a month each */
 const span=(l,b)=>{if(b<=l.start)return 0;if(l.unit==='days')return days(l.start,b)/30;const x=D(l.start),y=D(b);let m=(y.getUTCFullYear()-x.getUTCFullYear())*12+y.getUTCMonth()-x.getUTCMonth();if(addM(l.start,m)>b)m--;return m+Math.min(days(addM(l.start,m),b)/30,1)};
 const at=(l,t)=>l.unit==='days'?addD(l.start,t):addM(l.start,t),U=l=>l.unit==='days'?30:1;
+/* a loan can end on a chosen date that is not a whole number of months away */
+const endOf=l=>l.end||at(l,l.tenure),lenOf=l=>l.end?span(l,l.end):l.tenure/U(l);
 const stepDue=(l,i,prev)=>{if(!l.wd)return at(l,i*l.every);let d=prev;do d=addD(d,1);while(!l.wd.includes(wday(d)));return d};
-function dueDates(l){const end=at(l,l.tenure);if(l.way==='end')return [end];if(l.dates)return l.dates;const q=[];for(let i=1,d=l.start;;i++){d=stepDue(l,i,d);if(d>=end)break;q.push(d)}q.push(end);return q}
+function dueDates(l){const end=endOf(l);if(l.way==='end')return [end];if(l.dates)return l.dates;const q=[];for(let i=1,d=l.start;;i++){d=stepDue(l,i,d);if(d>=end)break;q.push(d)}q.push(end);return q}
 /* a loan with no end date (tenure 0): interest so far, on the principal still held */
 function grown(l,on){let bal=l.amount,m=0,v=0;const run=d=>{const b=Math.max(span(l,d),m);v+=bal*l.rate/100*(b-m);m=b};for(const p of l.pays)if(p.to==='p'&&p.date<=on){run(p.date);bal=Math.max(0,bal-p.amt)}run(on);return {v,bal}}
 function openPlan(l,on){const rows=[],paid=l.pays.reduce((a,p)=>a+(p.to==='p'?0:p.amt),0);let got=0;
  if(l.way!=='end')for(let i=1,d=l.start;i<=4000;i++){d=stepDue(l,i,d);const g=grown(l,d),it=Math.round(g.v)-got;got+=it;rows.push({date:d,pr:0,it,pay:it,bal:g.bal});if(on?d>on&&(got>paid||!(l.rate>0)||!g.bal):i>=12)break}
  return {rows,interest:got,total:l.amount+got,end:'',open:true}}
-function plan(l,on){if(!l.tenure)return openPlan(l,on);const ts=dueDates(l),n=ts.length,T=l.tenure/U(l),rows=[];let bal=l.amount,raw=0,got=0,prev=0;
+function plan(l,on){if(!l.tenure)return openPlan(l,on);const ts=dueDates(l),n=ts.length,T=lenOf(l),rows=[];let bal=l.amount,raw=0,got=0,prev=0;
  ts.forEach((date,i)=>{const m=span(l,date),pr=l.way==='with'?Math.round(l.amount*(i+1)/n)-Math.round(l.amount*i/n):i===n-1?l.amount:0;
   raw=l.kind==='fixed'?l.rate*m/T:raw+(l.way==='with'&&l.basis==='full'?l.amount:bal)*l.rate/100*(m-prev);
   const it=Math.round(raw)-got;got+=it;bal-=pr;prev=m;rows.push({date,pr,it,pay:pr+it,bal})});
  return {rows,interest:got,total:l.amount+got,end:ts[n-1]}}
 /* what closes the loan on a given day: payments clear interest first, then principal */
 function settle(l,on){if(!l.tenure){const g=grown(l,on),due=g.v-l.pays.reduce((a,p)=>a+(p.to==='p'||p.date>on?0:p.amt),0);return {bal:g.bal,due,total:Math.max(0,Math.round(g.bal+due))}}
- const T=l.tenure/U(l);let bal=l.amount,due=0,m=0;
+ const T=lenOf(l);let bal=l.amount,due=0,m=0;
  const run=d=>{const b=Math.max(span(l,d),m);if(l.kind==='fixed')due+=l.rate*(Math.min(b,T)-Math.min(m,T))/T;else if(l.way==='with'&&l.basis==='full')due+=l.rate/100*(l.amount*(Math.min(b,T)-Math.min(m,T))+bal*(Math.max(b,T)-Math.max(m,T)));else due+=bal*l.rate/100*(b-m);m=b};
  for(const p of l.pays)if(p.date<=on){run(p.date);const x=Math.min(p.amt,due);due-=x;bal=Math.max(0,bal-(p.amt-x))}run(on);return {bal,due,total:Math.round(bal+due)}}
 function status(l,until){const t=today(),p=plan(l,l.closed||until||t),paid=l.pays.reduce((a,x)=>a+x.amt,0),back=p.open?l.pays.reduce((a,x)=>a+(x.to==='p'?x.amt:0),0):0;let left=paid-back,late=0,next=null;
@@ -43,7 +46,8 @@ function status(l,until){const t=today(),p=plan(l,l.closed||until||t),paid=l.pay
 const plural=(n,u)=>n+' '+(n===1?u.slice(0,-1):u),list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const rateT=l=>l.kind==='fixed'?rs(l.rate)+' fixed interest':l.rate+'/- per ₹100 a month';
 const daily=l=>l.wd?l.wd.length===7:!l.dates&&l.way!=='end'&&l.unit==='days'&&l.every===1;
-const tenT=l=>!l.tenure?'No fixed end date':l.dates?plural(l.dates.length,'chosen dates'):l.unit==='days'&&l.way!=='end'&&l.every!==30&&l.tenure%30===0?plural(l.tenure/30,'months')+' ('+l.tenure+' days)':plural(l.tenure,l.unit);
+const longT=(a,b)=>{let m=0;while(addM(a,m+1)<=b)m++;const r=days(addM(a,m),b);return [m?plural(m,'months'):'',r?plural(r,'days'):''].filter(Boolean).join(' and ')};
+const tenT=l=>!l.tenure?'No fixed end date':l.end?longT(l.start,l.end):l.dates?plural(l.dates.length,'chosen dates'):l.unit==='days'&&l.way!=='end'&&l.every!==30&&l.tenure%30===0?plural(l.tenure/30,'months')+' ('+l.tenure+' days)':plural(l.tenure,l.unit);
 const perT=l=>l.dates?'on each chosen date':daily(l)?'every day':l.wd?'every '+list(l.wd.map(x=>WD[x])):l.unit==='days'?'every '+l.every+' days':l.every===1?'every month':'every '+l.every+' months';
 const cap=s=>s[0].toUpperCase()+s.slice(1),wayT=l=>l.way==='end'?'All together at the end':cap(perT(l))+', '+(l.way==='with'?'with principal':'without principal');
 const ab=a=>Math.max(...a)-Math.min(...a)<3;

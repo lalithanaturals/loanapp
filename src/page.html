@@ -128,8 +128,9 @@ dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:
 <main class="wrap" id="p-reminders" hidden><div class="rem">
 <section class="card lime up" id="rclaude" hidden><h3 class="hd">{{bell}}Email reminders</h3><div class="bd"><p>Reminders run from the website version of this app, because pages inside Claude cannot reach your Google account. Open <a href="https://lalithanaturals.github.io/loanapp/#reminders" style="color:inherit;font-weight:800">lalithanaturals.github.io/loanapp</a> to set them up.</p></div></section>
 <div id="roff" class="rem" hidden><section class="card lime up"><h3 class="hd">{{bell}}What you get</h3><div class="bd"><p>An email the day before a payment and another on the day, each with Paid and Will pay tomorrow buttons that update this app. Saving a loan starts its reminders and emails you its summary. Your loans also show on every phone you connect.</p></div></section>
-<section class="card sky up" style="--i:1"><h3 class="hd">{{mail}}Set up once, about 5 minutes</h3><div class="bd"><ol><li>Open <a href="https://sheets.new" target="_blank" rel="noopener" style="color:inherit;font-weight:800">sheets.new</a> in your Google account and name the sheet LN Loan Book.</li><li>Choose Extensions, then Apps Script. Delete what is there, paste the script and save.</li><li>Choose Deploy, then New deployment, then Web app. Set Execute as to Me, and Who has access to Anyone.</li><li>Press Deploy, allow the permissions, and copy the Web app URL.</li></ol><button class="t r lime" data-gs type="button">{{copy}}Copy the script</button></div></section>
-<section class="card mint up" style="--i:2"><h3 class="hd">{{link}}Connect this device</h3><form class="bd" id="linkform" novalidate><div><label class="f" for="lurl">Web app URL</label><input class="in" id="lurl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div><div class="pair"><div><label class="f" for="lmail">{{mail}}Send reminders to</label><input class="in" id="lmail" type="email" autocomplete="email" placeholder="Email address"></div><div><label class="f" for="lpin">PIN, 6 to 12 digits</label><input class="in" id="lpin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div></div><p class="sm mu">The first device chooses the PIN. Other devices enter the same one, and can leave the email empty.</p><p id="lerr" class="bad" role="alert"></p><button class="btn r" id="lgo">{{link}}<span>Connect</span></button></form></section></div>
+<section class="card pink up" id="whose" style="--i:1"><h3 class="hd">{{user}}Whose loan book</h3><div class="bd"><div class="g"><button type="button" class="t" data-bk="ln">Lalitha Naturals<small>needs only the PIN</small></button><button type="button" class="t" data-bk="my">My own book<small>in my Google account</small></button></div></div></section>
+<section class="card sky up" id="steps" style="--i:1"><h3 class="hd">{{mail}}Set up once, about 5 minutes</h3><div class="bd"><ol><li>Open <a href="https://sheets.new" target="_blank" rel="noopener" style="color:inherit;font-weight:800">sheets.new</a> in your Google account and name the sheet Loan Book.</li><li>Choose Extensions, then Apps Script. Delete what is there, paste the script and save.</li><li>Choose Deploy, then New deployment, then Web app. Set Execute as to Me, and Who has access to Anyone.</li><li>Press Deploy and allow the permissions. If Google says it has not verified the app, press Advanced, then Go to the project: it is your own script.</li><li>Copy the Web app URL.</li></ol><button class="t r lime" data-gs type="button">{{copy}}Copy the script</button></div></section>
+<section class="card mint up" style="--i:2"><h3 class="hd">{{link}}Connect this device</h3><form class="bd" id="linkform" novalidate><div id="urlbox"><label class="f" for="lurl">Web app URL</label><input class="in" id="lurl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div><div class="pair"><div id="mailbox"><label class="f" for="lmail">{{mail}}Send reminders to</label><input class="in" id="lmail" type="email" autocomplete="email" placeholder="Email address"></div><div><label class="f" for="lpin">PIN, 6 to 12 digits</label><input class="in" id="lpin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div></div><p class="sm mu" id="lhint">The first device chooses the PIN. Other devices enter the same one, and can leave the email empty.</p><p id="lerr" class="bad" role="alert"></p><button class="btn r" id="lgo">{{link}}<span>Connect</span></button></form></section></div>
 <div id="ron" class="rem" hidden><section class="card mint up"><h3 class="hd">{{check}}Reminders are on</h3><div class="bd"><dl class="facts"><dt>Sent to</dt><dd id="rto"></dd><dt>Time</dt><dd>Between 7 and 8 in the morning</dd><dt>When</dt><dd>The day before, and on the day</dd></dl><div class="g"><button class="t r" id="rsum">{{send}}Email summary now</button><button class="t r" id="rtest">{{mail}}Send test email</button></div></div></section>
 <section class="card lime up" id="rold" hidden><h3 class="hd">{{reload}}Update your Google script</h3><div class="bd"><p>This app has newer loan options than your script, so some email amounts could be wrong. Copy the script, paste it over the old one in Apps Script and save. Then choose Deploy, Manage deployments, the pencil, New version and Deploy. The link and PIN stay the same.</p><button class="t r lime" data-gs type="button">{{copy}}Copy the script</button></div></section>
 <section class="card sun up" style="--i:1"><h3 class="hd">{{cal}}Next reminders</h3><div class="bd" id="rnext" style="gap:0;padding-block:8px"></div></section>
@@ -146,7 +147,7 @@ dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:
 <script>
 {
 /* raise this with every release: open pages compare it with the copy on the site */
-const VERSION='3.1';
+const VERSION='3.2';
 const $=i=>document.getElementById(i),ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=s=>{const t=String(s).replace(/[,\s₹]/g,'').replace(/\/-?$/,'');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN};
@@ -174,10 +175,18 @@ function cal(ym,cls,can,name){const f0=ym+'-01',n=days(f0,addM(f0,1)),t=today();
  for(let i=0;i<n;i++){const d=addD(f0,i),c=cls(d)||'',k=can?can(d):0,pos=i?'':' style="grid-column:'+(wday(d)+1)+'"',cl='class="'+c+(d===t?' now':'')+'"';h+=can?'<button type="button" '+cl+pos+' data-day="'+d+'" aria-pressed="'+/\bon\b/.test(c)+'" aria-label="'+fdw(d)+(name?name(d):'')+'"'+(k?'':' disabled')+'>'+(i+1)+'</button>':'<i '+cl+pos+'>'+(i+1)+'</i>'}return h+'</div>'}
 const shift=(ym,n)=>ymOf(addM(ym+'-01',+n));
 
+/* ---------- whose book this is ---------- */
+/* Lalitha Naturals' script: devices only need its PIN. Opening the app with ?own hides it, for anyone keeping their own book */
+const API='https://script.google.com/macros/s/AKfycbwwq4Yjn7-Us381ttfz1c-w_8vKO1ZQFbPsdhpOErNuBtBFCNmnhMcYn_AalaroxO7H/exec';
+const own=!window.claude,get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+if(own&&new URLSearchParams(location.search).has('own'))try{localStorage.setItem('loan-own','1')}catch(e){}
+let linked=own?get('loan-link'):null;
+const guest=own&&!!get('loan-own'),LN=linked?linked.url===API:!guest;
+
 /* ---------- calculator ---------- */
-const PEOPLE=['Mother','Lalitha Event Decors'],LONG=[1,3,6,12,24],HUE=['pink','sky','sun','mint','lime'];
+const PEOPLE=LN?['Mother','Lalitha Event Decors']:[],LONG=[1,3,6,12,24],HUE=['pink','sky','sun','mint','lime'];
 let db=null,state='loading',loans=[],who='All',open=new Set(),more=new Set();
-const fresh=()=>({who:'Mother',phone:'',amount:'1,00,000',kind:'rate',rate:'2',fixed:'5000',start:today(),freq:'month',cm:'every',gap:'10',wd:[1],dates:[],prin:0,open:0,keep:'6',unit:'months',end:'',basis:'balance',note:'Payments in Lalitha Naturals',every:0,sample:1});
+const fresh=()=>({who:LN?'Mother':'',phone:'',amount:'1,00,000',kind:'rate',rate:'2',fixed:'5000',start:today(),freq:'month',cm:'every',gap:'10',wd:[1],dates:[],prin:0,open:0,keep:'6',unit:'months',end:'',basis:'balance',note:LN?'Payments in Lalitha Naturals':'',every:0,sample:1});
 let f=fresh(),edit=null,allCalc=false,pc='',vc='',newId='';
 const stored=()=>{try{const s=JSON.parse(localStorage.getItem('loan-draft3')||'null');if(s&&['day','week','month','custom','end'].includes(s.freq)&&Array.isArray(s.wd)&&Array.isArray(s.dates)){f={...fresh(),...s};if(f.sample)f.start=today()}}catch(e){}};stored();
 const keep=()=>{if(!edit)try{localStorage.setItem('loan-draft3',JSON.stringify(f))}catch(e){}};
@@ -322,10 +331,7 @@ const down=(b,us,fn,ext)=>$(b).onclick=async()=>{const e=$(b);if(e.disabled)retu
 down('dpdf',['jspdf@2.5.1/dist/jspdf.umd.min.js','jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js'],pdf,'.pdf');down('dxls',['xlsx@0.18.5/dist/xlsx.full.min.js'],xlsx,'.xlsx');
 
 /* ---------- storage outside Claude: this browser, or your Google Sheet once reminders are connected ---------- */
-const LKEY='loan-book',own=!window.claude,get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-/* paste the Web app URL here to fill it in on every device (the PIN still protects it) */
-const API='';
-let linked=own?get('loan-link'):null;
+const LKEY='loan-book';
 function localDb(){const subs=[],load=()=>JSON.parse(localStorage.getItem(LKEY)||'{}'),tell=()=>{const o=load();subs.forEach(fn=>fn({docs:Object.entries(o).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}}))},put=o=>{localStorage.setItem(LKEY,JSON.stringify(o));tell()};
  load();addEventListener('storage',e=>{if(e.key===LKEY||e.key===null)tell()});
  return {doc:p=>{const id=p.split('/')[1];return {update:async d=>{const o=load();if(!o[id])throw Error('missing');o[id]=merge(o[id],d);put(o)},delete:async()=>{const o=load();delete o[id];put(o)}}},
@@ -342,13 +348,14 @@ function sheetDb(){const subs=[];let last=get('loan-cache'),seen=false;
 function reminders(act){$('rclaude').hidden=own;$('roff').hidden=!own||!!linked;$('ron').hidden=!linked;$('remoff').hidden=!!linked;if(!linked||!db?.email)return;$('rold').hidden=!newer(NEEDS,db.script());const m=db.email();$('rto').textContent=m;if(document.activeElement!==$('cmail'))$('cmail').value=m;
  const t=today(),q=act.flatMap(([l,s])=>{const r=status(l,addM(t,3)).p.rows.find(r=>r.left>0&&r.date>=t);return r?[[l,r]]:[]}).sort((a,b)=>a[1].date<b[1].date?-1:1);
  $('rnext').innerHTML=q.slice(0,10).map(([l,r])=>'<div class="it '+hue(l.who)+'"><div><span class="dot"></span><b>'+esc(l.who)+'</b><br><span class="sm mu">Due '+fdw(r.date)+(daily(l)?', email each morning':r.date>addD(t,1)?', emails on '+fds(addD(r.date,-1))+' and '+fds(r.date):', email on '+fds(r.date))+'</span></div><span class="amtx">'+rs(r.left)+'</span></div>').join('')||'<p class="mu" style="padding:10px 0">No payments are coming up. Save a loan and its reminders start by themselves.</p>'}
-$('lurl').value=API;
+let bk=guest?'my':'ln';const book=()=>{press('bk',bk);const my=bk==='my';$('whose').hidden=guest;for(const i of ['steps','urlbox','mailbox','lhint'])$(i).hidden=!my};book();
+$('whose').onclick=e=>{const b=e.target.closest('button');if(b){bk=b.dataset.bk;pop(b);book()}};
 const NEEDS='1.1';
 document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=async()=>{try{const t=await(await fetch('LoanBook-AppsScript.gs',{cache:'no-cache'})).text();if(!t.includes('dailyReminders'))throw 0;await navigator.clipboard.writeText(t);toast('Script copied. Paste it into Apps Script.')}catch(e){toast('Could not copy. Open LoanBook-AppsScript.gs in your GitHub repo and copy it from there.')}});
-$('linkform').onsubmit=async e=>{e.preventDefault();const url=$('lurl').value.trim(),mail=$('lmail').value.trim(),pin=$('lpin').value.trim(),err=m=>$('lerr').textContent=m;err('');
+$('linkform').onsubmit=async e=>{e.preventDefault();const url=bk==='ln'?API:$('lurl').value.trim(),mail=bk==='ln'?'':$('lmail').value.trim(),pin=$('lpin').value.trim(),err=m=>$('lerr').textContent=m;err('');
  if(!/^https:\/\/script\.google\.com\/[\w/.:-]+\/exec$/.test(url))return err('Paste the Web app URL. It starts with https://script.google.com and ends in /exec.');if(!/^\d{6,12}$/.test(pin))return err('Enter a PIN of 6 to 12 digits.');
- const b=$('lgo');b.disabled=true;b.lastChild.textContent='Connecting…';try{const st=await api(url,{action:'status'});if(st.app!=='ln-loan-book')throw {say:'That link belongs to a different app. Use the one from your LN Loan Book sheet.'};
-  if(st.needsSetup){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))throw {say:'Enter the email address for reminders.'};await api(url,{action:'init',pin,email:mail,url})}else{await api(url,{action:'pull',pin,ver:-1});if(mail)await api(url,{action:'setEmail',pin,email:mail})}
+ const b=$('lgo');b.disabled=true;b.lastChild.textContent='Connecting…';try{const st=await api(url,{action:'status'});if(st.app!=='ln-loan-book')throw {say:'That link belongs to a different app. Use the one from your own Loan Book sheet.'};
+  if(st.needsSetup&&bk==='ln')throw {say:'The Lalitha Naturals book has no PIN yet.'};if(st.needsSetup){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))throw {say:'Enter the email address for reminders.'};await api(url,{action:'init',pin,email:mail,url})}else{await api(url,{action:'pull',pin,ver:-1});if(mail)await api(url,{action:'setEmail',pin,email:mail})}
   const mine=get(LKEY);if(mine&&Object.keys(mine).length){await api(url,{action:'import',pin,docs:mine});localStorage.setItem(LKEY+'-moved',JSON.stringify(mine));localStorage.removeItem(LKEY)}
   localStorage.removeItem('loan-cache');localStorage.setItem('loan-link',JSON.stringify({url,pin}));location.hash='reminders';location.reload()}catch(x){err(x.say||'Could not connect. Try again.');b.disabled=false;b.lastChild.textContent='Connect'}};
 const rbtn=(i,a,ok)=>$(i).onclick=async()=>{$(i).disabled=true;try{await db.run({action:a});toast(ok)}catch(x){toast(x.say||'The email could not be sent.')}$(i).disabled=false};rbtn('rsum','summary','Summary sent');rbtn('rtest','test','Test email sent');

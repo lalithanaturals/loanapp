@@ -15,6 +15,10 @@ Reminders need one Google Apps Script in your own account. The steps are at the 
 
 Until then, loans are saved only in the browser. The email address, PIN and loans are never stored in this repository.
 
+## Keeping your own book
+
+Anyone else can use the app with their own Google account: open https://lalithanaturals.github.io/loanapp/?own and follow the Reminders page. Their loans go to their own Google Sheet.
+
 ## How interest is worked out
 
 - `2/-` means ₹2 a month on every ₹100 (24% a year). One fixed rupee amount is also supported.

@@ -4,7 +4,7 @@
  * and on each due date, and records Paid / Will pay tomorrow from the email.
  *
  * HOW TO INSTALL (about 5 minutes, same as the Salary Book)
- * 1. Go to sheets.google.com and create a blank spreadsheet, e.g. "LN Loan Book".
+ * 1. Go to sheets.google.com and create a blank spreadsheet, e.g. "Loan Book".
  * 2. Extensions > Apps Script. Delete what is there and paste in ALL of this file. Save.
  * 3. Deploy > New deployment > gear icon > Web app.
  *      Execute as: Me.   Who has access: Anyone.

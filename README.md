@@ -10,7 +10,8 @@ Reminders need one Google Apps Script in your own account. The steps are at the 
 
 - Loans are kept in your Google Sheet and show on every connected device.
 - Saving a loan emails its summary and starts its reminders.
-- An email goes out the day before a payment and on the day, between 7 and 8 am. Daily loans get one each morning.
+- The Reminders page sets when emails go out: any number of days before each payment, plus a regular list every day, on weekdays, on days of the month or on picked dates, at a chosen hour. It can also repeat for late payments, and it can be turned off.
+- Updating the script from version 1.0 or 1.1 to 1.2 turns reminders off, forgets the old email address and cancels the buttons in old emails, until new settings are saved.
 - Paid and Will pay tomorrow in the email update the app.
 
 Without reminders or Google sign-in, loans are saved only in the browser. The email address, PIN and loans are never stored in this repository.

@@ -54,3 +54,17 @@ const ab=a=>Math.max(...a)-Math.min(...a)<3;
 const typ=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
 function say(l,p){const r=p.rows,n=r.length,z=r[n-1];if(p.open)return l.way==='end'?'Nothing to pay until you return the money. Interest grows by '+rs(l.amount*l.rate/100)+' a month.':(l.wd&&!daily(l)?'About ':'')+rs(typ(r.map(x=>x.pay)))+' '+perT(l)+', until you return the principal.';if(n===1)return 'One payment of '+rs(z.pay)+' on '+fd(z.date)+'.';
  const a=r.map(x=>x.pay);if(l.way==='interest')return (n>2&&!ab(a.slice(0,-1))?'About ':'')+rs(typ(a.slice(0,-1)))+' '+perT(l)+', then '+rs(z.pay)+' on '+fd(z.date)+'.';return n+' payments, '+perT(l)+(ab(a)?', of about '+rs(a[0])+'.':l.wd||l.dates?', each between '+rs(Math.min(...a))+' and '+rs(Math.max(...a))+'.':'. The first is '+rs(a[0])+' and the last is '+rs(a[n-1])+'.')}
+/* when to email: the app previews with this and the script sends with it */
+const ints=(a,lo,hi)=>[...new Set((Array.isArray(a)?a:[]).filter(x=>Number.isInteger(x)&&x>=lo&&x<=hi))].sort((x,y)=>x-y);
+const REM={on:true,days:[0,1],reg:'none',wd:[1],md:[1],dates:[],late:false,save:true,hour:7};
+function remNorm(o){o=o&&typeof o==='object'?o:{};return {on:o.on===true,days:ints(o.days,0,60),reg:['none','day','week','month','dates'].includes(o.reg)?o.reg:'none',wd:ints(o.wd,0,6),md:ints(o.md,1,31),dates:[...new Set((Array.isArray(o.dates)?o.dates:[]).filter(x=>okDate(str(x,10))))].sort().slice(0,200),late:o.late===true,save:o.save===true,hour:Number.isInteger(o.hour)&&o.hour>=5&&o.hour<=22?o.hour:7}}
+const lastDay=t=>days(t.slice(0,7)+'-01',addM(t.slice(0,7)+'-01',1));
+const regOn=(c,t)=>c.reg==='day'||(c.reg==='week'&&c.wd.includes(wday(t)))||(c.reg==='month'&&(c.md.includes(+t.slice(8))||(+t.slice(8)===lastDay(t)&&c.md.some(x=>x>lastDay(t)))))||(c.reg==='dates'&&c.dates.includes(t));
+const whenT=n=>n<0?'Overdue':n===0?'Due today':n===1?'Due tomorrow':'Due in '+n+' days';
+/* payments that belong in the email of day t; daily loans use only the nearest of the chosen days */
+function mailFor(ls,c,t){const out=[];if(!c.on)return out;const reg=regOn(c,t),later=t>today();ls.filter(l=>!l.closed).forEach(l=>{const s=status(l,addD(t,61)),a=daily(l)?c.days.slice(0,1):c.days;let first=true,lates=0;
+ s.p.rows.forEach(r=>{if(!(r.left>0)||l.pays.some(p=>p.pid==='mail-'+r.date))return;const n=days(t,r.date);let when='';
+  if(l.promise&&l.promise.due===r.date&&l.promise.on===t)when='You planned to pay this today';else if(n<0){if(!later&&(c.late||reg)&&lates<3){lates++;when=whenT(n)}}else{if(a.includes(n)||(reg&&first))when=whenT(n);first=false}
+  if(when)out.push({l,r,n,when,late:s.late})})});return out}
+const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),hr12=h=>(h%12||12)+(h<12?' am':' pm'),hourT=h=>'Between '+hr12(h)+' and '+hr12(h+1);
+const remText=c=>{const a=[];if(c.days.length)a.push(cap(list(c.days.map(n=>n?plural(n,'days')+' before':'on the day')))+(c.days.length===1&&!c.days[0]?' of':'')+' each payment');const g={day:'every day',week:c.wd.length?'every '+list(c.wd.map(x=>WD[x])):'',month:c.md.length?'on the '+list(c.md.map(nth))+' of each month':'',dates:c.dates.length?'on '+plural(c.dates.length,'chosen dates'):''}[c.reg];if(g)a.push('A list of what is next '+g);if(c.late)a.push('Late payments every day until paid');return a.length?a.join('. ')+'.':'Nothing chosen yet.'};

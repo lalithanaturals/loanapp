@@ -1,7 +1,7 @@
 /**
  * Loan Return Book – email reminders and shared storage
- * Keeps the app's loans in this Google Sheet, emails a reminder the day before
- * and on each due date, and records Paid / Will pay tomorrow from the email.
+ * Keeps the app's loans in this Google Sheet, emails reminders on the days chosen
+ * on the app's Reminders page, and records Paid / Will pay tomorrow from the email.
  *
  * HOW TO INSTALL (about 5 minutes, same as the Salary Book)
  * 1. Go to sheets.google.com and create a blank spreadsheet, e.g. "Loan Book".
@@ -14,16 +14,17 @@
  *    and choose a PIN. Use the same URL and PIN on your other phones.
  *
  * Updating later: Deploy > Manage deployments > pencil > New version > Deploy.
+ * Version 1.2 starts with reminders OFF after an update from an older version: it forgets
+ * the old email address and old email buttons stop working. Choose again in the app.
  * Forgot the PIN: Project Settings > Script Properties, delete PIN, then connect again.
  *
  * SECURITY: every request needs the PIN (10 wrong tries lock it for 10 minutes).
  * Each email button carries a signature that works for that one payment only.
  * This file is built from src/core.js and src/script.gs. Do not edit the maths here.
  */
-const SCRIPT_VERSION = '1.1';
+const SCRIPT_VERSION = '1.2';
 const APP_URL = 'https://lalithanaturals.github.io/loanapp/';
 const TZ = 'Asia/Kolkata';
-const SEND_HOUR = 7; // reminders go out between 7 and 8 in the morning
 
 const today = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 //CORE//
@@ -45,8 +46,8 @@ function handle_(q) {
       if (!/^https:\/\/script\.google\.com\/[\w\/.:-]+\/exec$/.test(url)) return { ok: false, error: 'The link must end in /exec.' };
       email_(q.email);
       const salt = Utilities.getUuid();
-      P.setProperties({ EMAIL: String(q.email).trim(), URL: url, SECRET: Utilities.getUuid() + Utilities.getUuid(), SALT: salt, PIN: hash_(q.pin, salt) });
-      trigger_();
+      P.setProperties({ EMAIL: String(q.email).trim(), URL: url, SECRET: Utilities.getUuid() + Utilities.getUuid(), SALT: salt, PIN: hash_(q.pin, salt), REM: JSON.stringify(REM) });
+      trigger_(true);
       return all_();
     });
   }
@@ -57,18 +58,19 @@ function handle_(q) {
     cache.put('fails', String(fails + 1), 600); Utilities.sleep(500);
     return { ok: false, code: 'pin', error: 'Wrong PIN.' };
   }
+  migrate_();
   switch (q.action) {
     case 'pull': return Number(q.ver) === ver_() ? { ok: true, same: true, ver: ver_() } : all_();
     case 'add': {
       let fresh = false;
       const r = locked_(() => { if (!read_()[id_(q.id)]) { put_(q.id, check_(q.id, q.doc)); fresh = true; } trigger_(); return all_(); });
-      if (fresh) r.mailed = try_(() => mailLoan_(norm(q.id, q.doc)));
+      if (fresh && rem_().on && rem_().save) r.mailed = try_(() => mailLoan_(norm(q.id, q.doc)));
       return r;
     }
     case 'import': {
       let n = 0;
       const r = locked_(() => { const have = read_(); Object.entries(q.docs || {}).forEach(([id, d]) => { if (!have[id_(id)] && norm(id, d)) { put_(id, d); n++; } }); trigger_(); return all_(); });
-      if (n) r.mailed = try_(mailAll_);
+      if (n && rem_().on && rem_().save) r.mailed = try_(mailAll_);
       return r;
     }
     case 'update': return locked_(() => {
@@ -77,6 +79,12 @@ function handle_(q) {
     });
     case 'delete': return locked_(() => { drop_(id_(q.id)); return all_(); });
     case 'setEmail': email_(q.email); P.setProperty('EMAIL', String(q.email).trim()); bump_(); return all_();
+    case 'setRem': return locked_(() => {
+      const c = remNorm(q.cfg), to = String(q.email || '').trim();
+      if (c.on || to) email_(to);
+      if (to) P.setProperty('EMAIL', to); else P.deleteProperty('EMAIL');
+      P.setProperty('REM', JSON.stringify(c)); trigger_(true); bump_(); return all_();
+    });
     case 'summary': mailAll_(); return { ok: true };
     case 'test': mailTest_(); return { ok: true };
   }
@@ -116,7 +124,7 @@ function id_(v) { const s = String(v || ''); if (!/^[\w-]{1,60}$/.test(s)) throw
 function props_() { return PropertiesService.getScriptProperties(); }
 function ver_() { return Number(props_().getProperty('VER') || 0); }
 function bump_() { props_().setProperty('VER', String(ver_() + 1)); }
-function all_() { return { ok: true, ver: ver_(), loans: read_(), email: props_().getProperty('EMAIL'), sent: props_().getProperty('SENT') || '', version: SCRIPT_VERSION }; }
+function all_() { return { ok: true, ver: ver_(), loans: read_(), email: props_().getProperty('EMAIL') || '', rem: rem_(), sent: props_().getProperty('SENT') || '', version: SCRIPT_VERSION }; }
 function loans_() { return Object.entries(read_()).map(([id, d]) => norm(id, d)).filter(Boolean); }
 function locked_(fn) { const k = LockService.getScriptLock(); k.waitLock(20000); try { const r = fn(); SpreadsheetApp.flush(); return r; } finally { k.releaseLock(); } }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -124,33 +132,34 @@ function email_(v) { if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(v
 function hash_(v, salt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + String(v || ''))); }
 function sig_(id, due) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(id + '|' + due, props_().getProperty('SECRET'))).replace(/=+$/, ''); }
 function try_(fn) { try { fn(); return true; } catch (x) { console.error(x); return false; } }
-function trigger_() {
-  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'dailyReminders')) return;
-  ScriptApp.newTrigger('dailyReminders').timeBased().everyDays(1).atHour(SEND_HOUR).inTimezone(TZ).create();
+function rem_() { const t = props_().getProperty('REM'); return remNorm(t ? JSON.parse(t) : null); }
+/* one daily timer while reminders are on, none while they are off */
+function trigger_(again) {
+  const c = rem_(), mine = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'dailyReminders');
+  if (c.on && !again && mine.length) return;
+  mine.forEach(t => ScriptApp.deleteTrigger(t));
+  if (c.on) ScriptApp.newTrigger('dailyReminders').timeBased().everyDays(1).atHour(c.hour).inTimezone(TZ).create();
+}
+/* first run after an update from 1.0 or 1.1: forget the old address, stop the old timer and the old buttons */
+function migrate_() {
+  const P = props_();
+  if (!P.getProperty('PIN') || P.getProperty('REM')) return;
+  P.setProperties({ REM: JSON.stringify(Object.assign({}, REM, { on: false })), SECRET: Utilities.getUuid() + Utilities.getUuid() });
+  P.deleteProperty('EMAIL'); trigger_(true); bump_();
 }
 
-// ---------- the morning reminder ----------
-function dueNow_() {
-  const t = today(), tom = addD(t, 1), out = [];
-  loans_().filter(l => !l.closed).forEach(l => {
-    const s = status(l);
-    s.p.rows.forEach(r => {
-      if (!(r.left > 0) || l.pays.some(p => p.pid === 'mail-' + r.date)) return;
-      const when = l.promise && l.promise.due === r.date && l.promise.on === t ? 'You planned to pay this today' : r.date === t ? 'Due today' : r.date === tom && !daily(l) ? 'Due tomorrow' : '';
-      if (when) out.push({ l, r, when, late: s.late });
-    });
-  });
-  return out;
-}
+// ---------- the daily reminder ----------
 function dailyReminders() {
   const k = LockService.getScriptLock(); k.waitLock(20000);
   try {
     const P = props_(), t = today();
-    if (!P.getProperty('PIN') || P.getProperty('SENT') === t) return;
-    const due = dueNow_();
+    migrate_();
+    const c = rem_();
+    if (!P.getProperty('PIN') || !c.on || !P.getProperty('EMAIL') || P.getProperty('SENT') === t) return;
+    const due = mailFor(loans_(), c, t);
     if (due.length) {
       const sum = due.reduce((a, x) => a + x.r.left, 0);
-      const subject = due.length === 1 ? rs(sum) + (due[0].when === 'Due tomorrow' ? ' due tomorrow' : ' due today') + ' to ' + due[0].l.who : due.length + ' loan payments to make, ' + rs(sum);
+      const subject = due.length === 1 ? rs(sum) + ' ' + whenT(due[0].n).toLowerCase() + ' to ' + due[0].l.who : due.length + ' loan payments, ' + rs(sum);
       send_(subject, 'Loan payments', due.map(payCard_).join(''), due.map(x => x.when + ': ' + rs(x.r.left) + ' to ' + x.l.who + '\nPaid: ' + link_(x.l.id, x.r.date, 'paid') + '\nWill pay tomorrow: ' + link_(x.l.id, x.r.date, 'later')).join('\n\n'));
     }
     P.setProperty('SENT', t);
@@ -166,12 +175,13 @@ function box_(head, colour, inner) { return '<table role="presentation" width="1
 function table_(rows) { return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rows + '</table>'; }
 function payCard_(x) {
   const l = x.l, r = x.r;
-  return box_(x.when + ': ' + l.who, x.when === 'Due tomorrow' ? '#7ad7ff' : '#ffb057',
+  return box_(x.when + ': ' + l.who, x.n > 0 ? '#7ad7ff' : x.n < 0 ? '#ff9ad5' : '#ffb057',
     '<div style="font-size:38px;font-weight:800;line-height:1.1;margin-bottom:12px">' + rs(r.left) + '</div>' +
     table_(line_('Due date', fdw(r.date)) + (l.phone ? line_('Mobile', l.phone) : '') + line_('Loan', rs(l.amount) + ' at ' + rateT(l)) + (x.late ? line_('Overdue on this loan', rs(x.late)) : '')) +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td width="49%" valign="top">' + btn_(link_(l.id, r.date, 'paid'), 'Paid', '#06c270', '#03683c') + '</td><td width="2%"></td><td width="49%" valign="top">' + btn_(link_(l.id, r.date, 'later'), 'Will pay tomorrow', '#ffffff', '#0d0d0d') + '</td></tr></table>');
 }
 function send_(subject, title, body, plain) {
+  if (!props_().getProperty('EMAIL')) throw new Error('Enter an email address for reminders first.');
   MailApp.sendEmail({ to: props_().getProperty('EMAIL'), subject: subject, name: 'Loan Return Book', body: plain + '\n\nOpen the app: ' + APP_URL,
     htmlBody: '<div style="background:#f3f3f3;padding:20px 10px"><div style="max-width:560px;margin:0 auto"><div style="' + FONT + 'background:#e5fe40;color:#0d0d0d;border:1px solid #0d0d0d;padding:16px;font-size:24px;font-weight:800;margin-bottom:20px">' + esc(title) + '</div>' + body + btn_(APP_URL + '#dashboard', 'Open the app', '#e5fe40', '#0d0d0d') + '</div></div>' });
 }
@@ -179,7 +189,7 @@ function dates_(rows) { return table_(rows.slice(0, 12).map(r => line_(fdw(r.dat
 function mailLoan_(l) {
   const s = status(l), p = s.p, open = p.open, up = p.rows.filter(r => r.left > 0);
   const facts = [['Amount taken', rs(l.amount) + ' on ' + fd(l.start)]].concat(l.phone ? [['Mobile', l.phone]] : [], [['Interest', rateT(l)], ['Repaying', wayT(l)], ['Kept for', tenT(l)]], open ? [] : [['Total interest', rs(p.interest)], ['Total to return', rs(p.total)], ['Last date', fd(p.end)]], l.note ? [['Used for', l.note]] : []);
-  const when = !s.next ? 'This loan has no set payment dates, so there are no reminders for it.' : daily(l) ? 'Reminders have started. You get one each morning a payment is due.' : 'Reminders have started. You get one the day before each date, and one on the day.';
+  const when = !s.next && !open ? 'Nothing is left to pay.' : !s.next ? 'This loan has no set payment dates, so there are no reminders for it.' : daily(l) ? 'You get a reminder for each day.' : 'Your reminders: ' + remText(rem_());
   send_('Loan saved: ' + rs(l.amount) + ' from ' + l.who, 'Loan saved', box_(l.who, '#ff9ad5', table_(facts.map(f => line_(f[0], f[1])).join('')) + '<p style="margin:14px 0 0;font-weight:700">' + esc(say(l, p)) + '</p>') +
     (up.length ? box_('Payment dates', '#5fe3a1', dates_(up)) : '') + '<p style="' + FONT + 'font-size:15px;color:#0d0d0d">' + when + '</p>',
     'Loan from ' + l.who + '\n' + facts.map(f => f[0] + ': ' + f[1]).join('\n') + '\n' + say(l, p) + '\n' + when);
@@ -191,7 +201,7 @@ function mailAll_() {
     (S.map(x => box_(x.l.who, '#ff9ad5', table_(row(x).map(f => line_(f[0], f[1])).join('')))).join('') || '<p style="' + FONT + 'color:#0d0d0d">There are no open loans.</p>'),
     S.map(x => x.l.who + '\n' + row(x).map(f => f[0] + ': ' + f[1]).join('\n')).join('\n\n') || 'There are no open loans.');
 }
-function mailTest_() { send_('Loan reminders are working', 'Test email', box_('It works', '#5fe3a1', 'Payment reminders will come to this address, between 7 and 8 in the morning.'), 'Payment reminders will come to this address.'); }
+function mailTest_() { send_('Loan reminders are working', 'Test email', box_('It works', '#5fe3a1', esc('Payment reminders will come to this address. ' + hourT(rem_().hour) + '. ' + remText(rem_()))), 'Payment reminders will come to this address.'); }
 
 // ---------- the Paid and Will pay tomorrow buttons ----------
 function doGet(e) {

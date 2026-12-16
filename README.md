@@ -14,11 +14,11 @@ Reminders need one Google Apps Script in your own account. The steps are at the 
 - Updating the script from version 1.0 or 1.1 to 1.2 turns reminders off, forgets the old email address and cancels the buttons in old emails, until new settings are saved.
 - Paid and Will pay tomorrow in the email update the app.
 
-Without reminders or Google sign-in, loans are saved only in the browser. The email address, PIN and loans are never stored in this repository.
+The email address, PIN and loans are never stored in this repository.
 
 ## Sign in with Google
 
-Anyone can press Sign in with Google on the Dashboard. Their loans are kept in one file, `Loan Return Book data.json`, in their own Google Drive. The app asks only for the `drive.file` permission, so it can open that file and nothing else in their Drive. Nothing is sent to the app's owner.
+Everyone logs in with Google before using the app (or with the PIN for a script-connected book). Their loans are kept in one file, `Loan Return Book data.json`, in their own Google Drive. The app asks only for the `drive.file` permission, so it can open that file and nothing else in their Drive. Nothing is sent to the app's owner.
 
 - The Client ID is in `src/page.html`. It is not a secret. It works only on the origins listed for it in Google Cloud.
 - Sign-in lasts about an hour. After that the app shows the last copy and asks for one tap to continue.

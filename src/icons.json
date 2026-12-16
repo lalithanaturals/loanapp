@@ -31,5 +31,6 @@
  "send": "<path d=\"M3 11l18-8-7 18-3-7zM11 14l10-11\"/>",
  "reload": "<path d=\"M20 11a8 8 0 1 0-2 6M20 5v6h-6\"/>",
  "chart": "<path d=\"M4 20V4M4 20h16M9 16v-5M13 16V8M17 16v-8\"/>",
- "link": "<path d=\"M10 14L20 4M14 4h6v6M18 14v6H4V6h6\"/>"
+ "link": "<path d=\"M10 14L20 4M14 4h6v6M18 14v6H4V6h6\"/>",
+ "exit": "<path d=\"M14 4H5v16h9M10 12h11M17 8l4 4-4 4\"/>"
 }

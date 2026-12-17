@@ -16,13 +16,14 @@
  * Updating later: Deploy > Manage deployments > pencil > New version > Deploy.
  * Version 1.2 starts with reminders OFF after an update from an older version: it forgets
  * the old email address and old email buttons stop working. Choose again in the app.
+ * Version 1.3 works out emails after an extra amount has reduced the principal.
  * Forgot the PIN: Project Settings > Script Properties, delete PIN, then connect again.
  *
  * SECURITY: every request needs the PIN (10 wrong tries lock it for 10 minutes).
  * Each email button carries a signature that works for that one payment only.
  * This file is built from src/core.js and src/script.gs. Do not edit the maths here.
  */
-const SCRIPT_VERSION = '1.2';
+const SCRIPT_VERSION = '1.3';
 const APP_URL = 'https://lalithanaturals.github.io/loanapp/';
 const TZ = 'Asia/Kolkata';
 
@@ -45,7 +46,7 @@ function norm(id,d){const l={id,who:str(d.who,60)||'Vendor',phone:str(d.phone,16
  if(l.way!=='end'&&Array.isArray(d.dates)){const q=[...new Set(d.dates.filter(x=>okDate(str(x,10))&&x>l.start))].sort().slice(0,400);if(q.length){l.dates=q;l.wd=null;l.unit='days';l.tenure=days(l.start,q[q.length-1])}}
  if(!l.dates&&l.unit==='months'&&l.tenure>0&&okDate(str(d.end,10))&&d.end>l.start)l.end=d.end;
  if(d.promise&&okDate(str(d.promise.due,10))&&okDate(str(d.promise.on,10)))l.promise={due:d.promise.due,on:d.promise.on};
- l.pays=Object.entries(d.pays||{}).filter(([,p])=>p&&+p.amt>0&&okDate(str(p.date,10))).map(([pid,p])=>({pid,amt:+p.amt,date:p.date,to:p.to==='p'?'p':'',via:p.via==='email'?'email':''})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.pid<b.pid?-1:1);
+ l.pays=Object.entries(d.pays||{}).filter(([,p])=>p&&+p.amt>0&&okDate(str(p.date,10))).map(([pid,p])=>({pid,amt:+p.amt,date:p.date,to:p.to==='p'?'p':'',ex:p.ex==='p'?'p':'',acc:str(p.acc,60),note:str(p.note,120),via:p.via==='email'?'email':''})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.pid<b.pid?-1:1);
  return l.amount>0&&l.rate>=0&&Number.isInteger(l.tenure)&&l.tenure>=0&&l.tenure<=3650&&Number.isInteger(l.every)&&l.every>0&&(l.tenure||(l.way!=='with'&&l.kind==='rate'))?l:null}
 /* months passed since the start; left-over days count as 1/30 of a month each */
 const span=(l,b)=>{if(b<=l.start)return 0;if(l.unit==='days')return days(l.start,b)/30;const x=D(l.start),y=D(b);let m=(y.getUTCFullYear()-x.getUTCFullYear())*12+y.getUTCMonth()-x.getUTCMonth();if(addM(l.start,m)>b)m--;return m+Math.min(days(addM(l.start,m),b)/30,1)};
@@ -55,23 +56,40 @@ const endOf=l=>l.end||at(l,l.tenure),lenOf=l=>l.end?span(l,l.end):l.tenure/U(l);
 const stepDue=(l,i,prev)=>{if(!l.wd)return at(l,i*l.every);let d=prev;do d=addD(d,1);while(!l.wd.includes(wday(d)));return d};
 function dueDates(l){const end=endOf(l);if(l.way==='end')return [end];if(l.dates)return l.dates;const q=[];for(let i=1,d=l.start;;i++){d=stepDue(l,i,d);if(d>=end)break;q.push(d)}q.push(end);return q}
 /* a loan with no end date (tenure 0): interest so far, on the principal still held */
-function grown(l,on){let bal=l.amount,m=0,v=0;const run=d=>{const b=Math.max(span(l,d),m);v+=bal*l.rate/100*(b-m);m=b};for(const p of l.pays)if(p.to==='p'&&p.date<=on){run(p.date);bal=Math.max(0,bal-p.amt)}run(on);return {v,bal}}
-function openPlan(l,on){const rows=[],paid=l.pays.reduce((a,p)=>a+(p.to==='p'?0:p.amt),0);let got=0;
- if(l.way!=='end')for(let i=1,d=l.start;i<=4000;i++){d=stepDue(l,i,d);const g=grown(l,d),it=Math.round(g.v)-got;got+=it;rows.push({date:d,pr:0,it,pay:it,bal:g.bal});if(on?d>on&&(got>paid||!(l.rate>0)||!g.bal):i>=12)break}
- return {rows,interest:got,total:l.amount+got,end:'',open:true}}
-function plan(l,on){if(!l.tenure)return openPlan(l,on);const ts=dueDates(l),n=ts.length,T=lenOf(l),rows=[];let bal=l.amount,raw=0,got=0,prev=0;
- ts.forEach((date,i)=>{const m=span(l,date),pr=l.way==='with'?Math.round(l.amount*(i+1)/n)-Math.round(l.amount*i/n):i===n-1?l.amount:0;
-  raw=l.kind==='fixed'?l.rate*m/T:raw+(l.way==='with'&&l.basis==='full'?l.amount:bal)*l.rate/100*(m-prev);
-  const it=Math.round(raw)-got;got+=it;bal-=pr;prev=m;rows.push({date,pr,it,pay:pr+it,bal})});
- return {rows,interest:got,total:l.amount+got,end:ts[n-1]}}
+function grown(l,on,E=extras(l)){let bal=l.amount,m=0,v=0;const run=d=>{const b=Math.max(span(l,d),m);v+=bal*l.rate/100*(b-m);m=b};for(const e of E)if(e.date<=on){run(e.date);bal=Math.max(0,bal-e.x)}run(on);return {v,bal}}
+function openPlan(l,on){const rows=[],E=extras(l),paid=l.pays.reduce((a,p)=>a+p.amt,0)-sumX(E);let got=0;
+ if(l.way!=='end')for(let i=1,d=l.start;i<=4000;i++){d=stepDue(l,i,d);const g=grown(l,d,E),it=Math.round(g.v)-got;got+=it;rows.push({date:d,pr:0,it,pay:it,bal:g.bal});if(on?d>on&&(got>paid||!(l.rate>0)||!g.bal):i>=12)break}
+ return {rows,extra:E,interest:got,total:l.amount+got,end:'',open:true}}
+/* the dates and amounts, given what was paid extra. e.k: the last payment that the extra leaves as it was; every later one is worked out again */
+const frame=l=>{const ts=dueDates(l);return {ts,ms:ts.map(d=>span(l,d)),T:lenOf(l)}};
+function sched(l,E,{ts,ms,T}){const n=ts.length,rows=[],flat=l.way==='with'&&l.basis==='full';let bal=l.amount,raw=0,got=0,prev=0,B=bal,j=0,q=0;
+ for(let i=0;i<n;i++){while(q<E.length&&E[q].k<i){const e=E[q++],m=Math.max(prev,Math.min(span(l,e.on),ms[i]));raw+=(flat?l.amount:bal)*l.rate/100*(m-prev);prev=m;bal-=e.x;B=bal;j=i}
+  const m=ms[i],pr=l.way==='with'?Math.round(B*(i-j+1)/(n-j))-Math.round(B*(i-j)/(n-j)):i===n-1?bal:0;
+  raw=l.kind==='fixed'?l.rate*m/T:raw+(flat?l.amount:bal)*l.rate/100*(m-prev);const it=Math.round(raw)-got;got+=it;bal-=pr;prev=m;rows.push({date:ts[i],pr,it,pay:pr+it,bal})}
+ return rows}
+/* a payment first clears what is due (or the next payment, when nothing is due yet); with ex 'p' the rest comes off the principal */
+const sumX=E=>E.reduce((a,e)=>a+e.x,0),seenX=new WeakMap();
+function extras(l){let E=seenX.get(l);if(E)return E;E=[];seenX.set(l,E);if(!l.pays.some(p=>p.to==='p'||p.ex))return E;let paid=0;const g=l.tenure?frame(l):null;let rows=g&&sched(l,E,g);
+ for(const p of l.pays){let x=0,k=-1,on=p.date;
+  if(!l.tenure){if(p.to==='p')x=p.amt;else if(p.ex){let need=0;if(l.way==='end'||!(l.rate>0))need=Math.round(grown(l,p.date,E).v)-paid;else for(let i=1,d=l.start;i<=4000;i++){d=stepDue(l,i,d);const w=grown(l,d,E);if(d>p.date&&need>0)break;need=Math.round(w.v)-paid;if(d>p.date&&(need>0||!w.bal))break}x=Math.max(0,Math.min(p.amt-Math.max(0,need),grown(l,p.date,E).bal))}}
+  else if(p.ex){let need=0,cum=0;const n=rows.length,held=E.filter(e=>e.k>=-1);
+   if(l.way==='end'&&p.date<g.ts[0]){let v=0,b=l.amount,m=0;for(const e of E){const t=span(l,e.on);v+=b*l.rate/100*(t-m);m=t;b-=e.x}const t=span(l,p.date);v=l.kind==='fixed'?l.rate*t/g.T:v+b*l.rate/100*(t-m);need=Math.round(v)-paid}
+   else{while(k+1<n&&(rows[k+1].date<=p.date||cum-paid<=0)){k++;cum+=rows[k].pay}need=cum-paid;if(k>=0&&rows[k].date>on)on=rows[k].date}
+   const bal=(k<0?l.amount:rows[k].bal)-held.filter(e=>k<0||e.k===k).reduce((a,e)=>a+e.x,0);x=Math.max(0,Math.min(p.amt-Math.max(0,need),bal))}
+  paid+=p.amt-x;if(x>0){E.push({pid:p.pid,date:p.date,on,k,x});if(g)rows=sched(l,E,g)}}
+ return E}
+function plan(l,on){if(!l.tenure)return openPlan(l,on);const E=extras(l),g=frame(l),n=g.ts.length,all=sched(l,E,g),rows=E.length?all.filter((r,i)=>!i||r.pay||all[i-1].bal>0):all,it=all.reduce((a,r)=>a+r.it,0);
+ return {rows,extra:E,interest:it,total:l.amount+it,end:g.ts[n-1]}}
+/* the schedule with the extra principal payments in their place */
+const lines=p=>p.extra&&p.extra.length?[...p.rows,...p.extra.map(e=>({date:e.date,pr:e.x,it:0,pay:e.x,left:0,extra:true}))].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.extra?1:0)-(b.extra?1:0)):p.rows;
 /* what closes the loan on a given day: payments clear interest first, then principal */
-function settle(l,on){if(!l.tenure){const g=grown(l,on),due=g.v-l.pays.reduce((a,p)=>a+(p.to==='p'||p.date>on?0:p.amt),0);return {bal:g.bal,due,total:Math.max(0,Math.round(g.bal+due))}}
+function settle(l,on){if(!l.tenure){const E=extras(l),g=grown(l,on,E),due=g.v-l.pays.reduce((a,p)=>a+(p.date>on?0:p.amt),0)+sumX(E.filter(e=>e.date<=on));return {bal:g.bal,due,total:Math.max(0,Math.round(g.bal+due))}}
  const T=lenOf(l);let bal=l.amount,due=0,m=0;
  const run=d=>{const b=Math.max(span(l,d),m);if(l.kind==='fixed')due+=l.rate*(Math.min(b,T)-Math.min(m,T))/T;else if(l.way==='with'&&l.basis==='full')due+=l.rate/100*(l.amount*(Math.min(b,T)-Math.min(m,T))+bal*(Math.max(b,T)-Math.max(m,T)));else due+=bal*l.rate/100*(b-m);m=b};
  for(const p of l.pays)if(p.date<=on){run(p.date);const x=Math.min(p.amt,due);due-=x;bal=Math.max(0,bal-(p.amt-x))}run(on);return {bal,due,total:Math.round(bal+due)}}
-function status(l,until){const t=today(),p=plan(l,l.closed||until||t),paid=l.pays.reduce((a,x)=>a+x.amt,0),back=p.open?l.pays.reduce((a,x)=>a+(x.to==='p'?x.amt:0),0):0;let left=paid-back,late=0,next=null;
- p.rows.forEach(r=>{r.got=Math.min(left,r.pay);left-=r.got;r.left=r.pay-r.got;if(r.left>0){if(r.date<t)late+=r.left;if(!next)next=r}});
- const close=settle(l,t);return {p,paid,back,late,next,rest:p.open?close.total:Math.max(0,p.total-paid),close}}
+function status(l,until){const t=today(),p=plan(l,l.closed||until||t),paid=l.pays.reduce((a,x)=>a+x.amt,0),back=sumX(p.extra);let left=paid-back,late=0,next=null,held=l.amount-back;
+ p.rows.forEach(r=>{r.got=Math.min(left,r.pay);left-=r.got;r.left=r.pay-r.got;held-=Math.max(0,r.got-r.it);if(r.left>0){if(r.date<t)late+=r.left;if(!next)next=r}});
+ const close=settle(l,t);/* show the principal as the schedule has it */if(!p.open&&close.total-held>-.5){close.bal=held;close.due=close.total-held}return {p,paid,back,late,next,rest:p.open?close.total:Math.max(0,p.total-paid),close}}
 const plural=(n,u)=>n+' '+(n===1?u.slice(0,-1):u),list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const rateT=l=>l.kind==='fixed'?rs(l.rate)+' fixed interest':l.rate+'/- per ₹100 a month';
 const daily=l=>l.wd?l.wd.length===7:!l.dates&&l.way!=='end'&&l.unit==='days'&&l.every===1;

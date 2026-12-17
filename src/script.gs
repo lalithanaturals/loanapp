@@ -16,13 +16,14 @@
  * Updating later: Deploy > Manage deployments > pencil > New version > Deploy.
  * Version 1.2 starts with reminders OFF after an update from an older version: it forgets
  * the old email address and old email buttons stop working. Choose again in the app.
+ * Version 1.3 works out emails after an extra amount has reduced the principal.
  * Forgot the PIN: Project Settings > Script Properties, delete PIN, then connect again.
  *
  * SECURITY: every request needs the PIN (10 wrong tries lock it for 10 minutes).
  * Each email button carries a signature that works for that one payment only.
  * This file is built from src/core.js and src/script.gs. Do not edit the maths here.
  */
-const SCRIPT_VERSION = '1.2';
+const SCRIPT_VERSION = '1.3';
 const APP_URL = 'https://lalithanaturals.github.io/loanapp/';
 const TZ = 'Asia/Kolkata';
 

@@ -25,6 +25,7 @@ Everyone logs in with Google before using the app (or with the PIN for a script-
 - Google Calendar reminders: the Reminders page can create a Loan payments calendar in their account, with a phone alert and an email the day before each payment and on the day. It asks for `calendar.app.created`, which reaches only that calendar, and needs the Google Calendar API enabled in the Cloud project. It is not shown for the Lalitha Naturals book.
 - Emails with a Paid button still need each person's own Apps Script. Connecting one moves the loans from Drive to their Google Sheet.
 - https://lalithanaturals.github.io/loanapp/?own hides the Lalitha Naturals book on that device.
+- https://lalithanaturals.github.io/loanapp/?pin goes straight to the PIN form for the Lalitha Naturals book, whatever was used on that device before.
 
 ## How interest is worked out
 

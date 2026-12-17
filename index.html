@@ -263,7 +263,7 @@ a.btn,a.mini{text-decoration:none;color:inherit}a.mini{text-decoration:underline
 <div id="ptobox"><p class="f">This payment is for</p><div class="g"><button type="button" class="t" data-to="">Interest</button><button type="button" class="t" data-to="p">Part of principal</button></div></div><div class="g" id="payq"></div>
 <div class="g"><div><label class="f" for="pamt">Amount paid</label><input class="in" id="pamt" inputmode="numeric" autocomplete="off"></div><div><label class="f" for="pdate">Paid on</label><input class="in" type="date" id="pdate"></div></div>
 <div id="pexbox" hidden><p class="f">The extra <span id="pexn"></span> should</p><div class="g"><button type="button" class="t" data-ex="p">Reduce the principal</button><button type="button" class="t" data-ex="">Count for next payments</button></div></div><p id="pwhat" class="said" role="status" hidden></p>
-<div class="g"><div><label class="f" for="pacc">Account name</label><input class="in" id="pacc" list="paccs" maxlength="60" autocomplete="off" placeholder="Paid from"><datalist id="paccs"></datalist></div><div><label class="f" for="pnote">Note</label><input class="in" id="pnote" maxlength="120" autocomplete="off" placeholder="Anything to remember"></div></div>
+<div class="g"><div><label class="f" for="pacc">Account name</label><input class="in" id="pacc" list="paccs" maxlength="60" autocomplete="off" placeholder="Paid to"><datalist id="paccs"></datalist></div><div><label class="f" for="pnote">Note</label><input class="in" id="pnote" maxlength="120" autocomplete="off" placeholder="Anything to remember"></div></div>
 <label class="chk"><input type="checkbox" id="pclose">This closes the loan</label><p id="perr" class="bad" role="alert"></p><div class="g"><button class="btn r"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span id="paygo">Save payment</span></button><button type="button" class="t" data-x>Cancel</button></div></form></dialog>
 <dialog id="askdlg" class="card pink" aria-labelledby="askt"><h3 class="hd"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span id="askt"></span></h3><div class="bd"><p id="askp"></p><div class="g"><button class="btn red" id="askyes" type="button">Delete</button><button type="button" class="t" data-x>Keep it</button></div></div></dialog>
 <dialog id="done" class="card" aria-labelledby="dt"><div class="bd"><div id="bits" aria-hidden="true"></div><div class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="46" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2 id="dt"></h2><p class="big" id="da"></p><p class="mu" id="dd"></p><a class="btn r" id="dwa" target="_blank" rel="noopener" hidden><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Send receipt on WhatsApp</a><button class="btn" id="dok" type="button" data-x>Done</button><div class="left" aria-hidden="true"><i></i></div></div></dialog>
@@ -273,7 +273,7 @@ a.btn,a.mini{text-decoration:none;color:inherit}a.mini{text-decoration:underline
 <script>
 {
 /* raise this with every release: open pages compare it with the copy on the site */
-const VERSION='5.3';
+const VERSION='5.4';
 const $=i=>document.getElementById(i),ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=s=>{const t=String(s).replace(/[,\s₹]/g,'').replace(/\/-?$/,'');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN};
@@ -523,7 +523,7 @@ $('save').onclick=async()=>{const {l,bad}=build();if(bad)return;if(!l.who){toast
 /* WhatsApp message to the vendor: *stars* print bold there */
 const hello=()=>{const h=new Date().getHours();return h<12?'Good morning':h<16?'Good afternoon':'Good evening'};
 function receipt(l,x){const s=status(l),ph=l.phone||phoneOf(l.who),left=l.closed?0:s.rest,d=ph.replace(/\D/g,''),w=l.who.replace(/\*/g,''),
- m=['🙏 *'+hello()+', '+w+'*','','✅ *'+(LN?'Lalitha Naturals have':'I have')+' paid '+rs(x.amt)+'*','📅 Paid on '+fd(x.date),'',...(left>0?['💰 *Balance to receive: '+rs(left)+'*',...(s.p.end?['⏳ *Till '+fd(s.p.end)+'* (last payment date)']:['📌 As of '+fd(today())])]:['🎉 *Fully paid. No balance left.*']),'','🤝 *Thank you!*'].join('\n');
+ m=['🙏 *'+hello()+', '+w+'*','','✅ *'+(LN?'Lalitha Naturals have':'I have')+' paid '+rs(x.amt)+'*'+(x.acc?' to '+x.acc.replace(/\*/g,''):''),'📅 Paid on '+fd(x.date),'',...(left>0?['💰 *Balance to receive: '+rs(left)+'*',...(s.p.end?['⏳ *Till '+fd(s.p.end)+'* (last payment date)']:['📌 As of '+fd(today())])]:['🎉 *Fully paid. No balance left.*']),'','🤝 *Thank you!*'].join('\n');
  return 'https://api.whatsapp.com/send?'+(d?'phone='+(d.length===10?'91'+d:d)+'&':'')+'text='+encodeURIComponent(m)}
 let cur=null,pto='',pex='p',fix=null,was0='';
 /* what this payment will do, worked out with the same maths before it is saved */
@@ -545,7 +545,7 @@ $('pamt').addEventListener('input',e=>{const v=num(e.target.value),d=$('pdate').
 $('payform').onsubmit=async e=>{e.preventDefault();const amt=Math.round(num($('pamt').value)),d=$('pdate').value,x=$('pclose').checked,bad=!(amt>0)?'Enter the amount you paid.':!okDate(d)?'Choose the payment date.':d<cur.start?'This is before the loan was taken on '+fd(cur.start)+'.':d>today()?'Choose today or an earlier date.':pto==='p'&&!x&&amt>settle(cur,today()).bal?'That is more than the principal left, '+rs(settle(cur,today()).bal)+'.':'';$('perr').textContent=bad;if(bad)return;
  const l=cur,old=fix,acc=$('pacc').value.trim(),note=$('pnote').value.trim(),pid=old?old.pid:'p'+uid(),exp=pex==='p'&&(x||!pto),none=old?null:undefined,q={amt,date:d,to:x?'':pto,ex:exp?'p':none,acc:acc||none,note:note||none};for(const k in q)if(q[k]===undefined)delete q[k];
  const shut=x?{closed:old&&was0&&was0!==old.date&&was0>=d?was0:d}:old&&was0?{closed:''}:{};
- if(await put('set',l.id,{pays:{[pid]:q},...shut})){$('paydlg').close();if(old)toast('Payment updated');else cheer(x?'Loan closed':'Payment saved',amt,'Paid to '+l.who+' on '+fd(d),receipt(loans.find(y=>y.id===l.id)||l,{amt,date:d}))}};
+ if(await put('set',l.id,{pays:{[pid]:q},...shut})){$('paydlg').close();if(old)toast('Payment updated');else cheer(x?'Loan closed':'Payment saved',amt,'Paid to '+l.who+' on '+fd(d),receipt(loans.find(y=>y.id===l.id)||l,{amt,date:d,acc}))}};
 let yes=null;const ask=(t,p,b,fn)=>{$('askt').textContent=t;$('askp').textContent=p;$('askyes').textContent=b;yes=fn;$('askdlg').showModal()};$('askyes').onclick=async()=>{if(await yes())$('askdlg').close()};
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function back(l){const g={...fresh(),who:l.who,phone:l.phone||phoneOf(l.who),amount:nf(l.amount),kind:l.kind,start:l.start,basis:l.basis,note:l.note,prin:l.way==='with'?1:0,open:l.tenure?0:1,unit:l.unit,keep:String(l.tenure||6),every:l.every,sample:0};g[l.kind==='fixed'?'fixed':'rate']=String(l.rate);const m30=()=>{if(l.tenure%30===0){g.unit='months';if(l.tenure)g.keep=String(l.tenure/30)}};

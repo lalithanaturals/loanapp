@@ -18,14 +18,15 @@ The email address, PIN and loans are never stored in this repository.
 
 ## Sign in with Google
 
-Everyone logs in with Google before using the app (or with the PIN for a script-connected book). Their loans are kept in one file, `Loan Return Book data.json`, in their own Google Drive. The app asks only for the `drive.file` permission, so it can open that file and nothing else in their Drive. Nothing is sent to the app's owner.
+Everyone logs in with Google before using the app. Their loans are kept in one file, `Loan Return Book data.json`, in their own Google Drive. The app asks only for the `drive.file` permission, so it can open that file and nothing else in their Drive. Nothing is sent to the app's owner.
 
 - The Client ID is in `src/page.html`. It is not a secret. It works only on the origins listed for it in Google Cloud.
 - Sign-in lasts about an hour. After that the app shows the last copy and asks for one tap to continue.
 - Google Calendar reminders: the Reminders page can create a Loan payments calendar in their account, with a phone alert and an email the day before each payment and on the day. It asks for `calendar.app.created`, which reaches only that calendar, and needs the Google Calendar API enabled in the Cloud project. It is not shown for the Lalitha Naturals book.
 - Emails with a Paid button still need each person's own Apps Script. Connecting one moves the loans from Drive to their Google Sheet.
-- https://lalithanaturals.github.io/loanapp/?own hides the Lalitha Naturals book on that device.
-- https://lalithanaturals.github.io/loanapp/?pin goes straight to the PIN form for the Lalitha Naturals book, whatever was used on that device before.
+- One link for everyone. A book kept in a Google Sheet is linked to a Google account once, with its PIN. The sheet's link and PIN are then kept in that account's own Drive file, so the Google login alone opens it on any device.
+- `?pin` on the link is a fallback that opens the PIN form directly, for when Google login is not available.
+- Settings has an optional app PIN for each device. It hides the app. It does not encrypt anything.
 
 ## How interest is worked out
 

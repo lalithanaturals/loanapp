@@ -1,6 +1,6 @@
 # Loan Return Book
 
-Works out what to pay back on money borrowed for Lalitha Naturals, keeps a book of loans and payments by vendor, and emails payment reminders. NeoPOP Light and NeoPOP Dark themes.
+Works out what to pay back on money borrowed for Lalitha Naturals, keeps a book of loans and payments by vendor, and emails payment reminders. Ten themes (src/theme.js), fonts, sizes, shapes and a colour picker for every part, all in the Design tab.
 
 Live: https://lalithanaturals.github.io/loanapp/
 

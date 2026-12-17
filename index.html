@@ -191,7 +191,7 @@ dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:
 <script>
 {
 /* raise this with every release: open pages compare it with the copy on the site */
-const VERSION='4.1';
+const VERSION='4.2';
 const $=i=>document.getElementById(i),ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=s=>{const t=String(s).replace(/[,\s₹]/g,'').replace(/\/-?$/,'');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN};
@@ -300,7 +300,7 @@ const gme=own&&!linked?get('loan-google'):null,guest=own&&(!!gme||!!get('loan-mo
 /* on the website nobody sees the app before logging in; someone whose loans moved to their own sheet still reaches the PIN form */
 const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (b>>>0).toString(16).padStart(8,'0')+(a>>>0).toString(16).padStart(8,'0')};
 /* accounts that are shown the Lalitha Naturals book after logging in (one-way codes, not addresses) */
-const OWNERS=["66427cde4f223a8d","f66494e0325346e2"];
+const OWNERS=["66427cde4f223a8d"];
 const gate=own&&!linked&&!gme&&!get('loan-moved');let byPin=gate&&wantPin;
 
 /* ---------- calculator ---------- */

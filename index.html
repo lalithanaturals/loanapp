@@ -273,7 +273,7 @@ a.btn,a.mini{text-decoration:none;color:inherit}a.mini{text-decoration:underline
 <script>
 {
 /* raise this with every release: open pages compare it with the copy on the site */
-const VERSION='5.5';
+const VERSION='5.6';
 const $=i=>document.getElementById(i),ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=s=>{const t=String(s).replace(/[,\s₹]/g,'').replace(/\/-?$/,'');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN};
@@ -521,9 +521,8 @@ $('save').onclick=async()=>{const {l,bad}=build();if(bad)return;if(!l.who){toast
  if(!ok){calc();return}newId='';if(l.phone)for(const x of loans.filter(x=>x.who===l.who&&x.phone!==l.phone&&x.id!==id))await put('set',x.id,{phone:l.phone});
  if(!id)try{localStorage.removeItem('loan-draft4')}catch(e){}stop();go('loans');cheer(id?'Changes saved':'Loan saved',l.amount,'From '+l.who+', at '+rateT(l)+(db.cal?.()?'. Its dates are being added to your Google Calendar.':''))};
 /* WhatsApp message to the vendor: *stars* print bold there */
-const hello=()=>{const h=new Date().getHours();return h<12?'Good morning':h<16?'Good afternoon':'Good evening'};
-function receipt(l,x){const s=status(l),ph=l.phone||phoneOf(l.who),left=l.closed?0:s.rest,d=ph.replace(/\D/g,''),w=l.who.replace(/\*/g,''),
- m=['*'+hello()+', '+w+'*','','✅ *'+(LN?'Lalitha Naturals have':'I have')+' paid '+rs(x.amt)+'*'+(x.acc?' to '+x.acc.replace(/\*/g,''):''),'📅 Paid on '+fd(x.date),'','💵 *Total amount received: '+rs(l.amount)+'*','🧾 *Total amount paid till '+fd(today())+': '+rs(s.paid)+'*',...(left>0?['💰 *Balance amount: '+rs(left)+'*'+(left>l.amount-s.paid?' (with interest)':''),...(s.p.end?['⏳ *Till '+fd(s.p.end)+'* (last payment date)']:['📌 As of '+fd(today())])]:['💰 *Balance amount: ₹0*','🎉 *Fully paid*']),'','🤝 *Thank you!*'].join('\n');
+function receipt(l,x){const s=status(l),ph=l.phone||phoneOf(l.who),left=l.closed?0:s.rest,d=ph.replace(/\D/g,''),
+ m=['✅ *'+(LN?'Lalitha Naturals have':'I have')+' paid '+rs(x.amt)+'*'+(x.acc?' to '+x.acc.replace(/\*/g,''):''),'📅 Paid on '+fd(x.date),'','💵 *Total amount received: '+rs(l.amount)+'*','🧾 *Total amount paid till '+fd(today())+': '+rs(s.paid)+'*',...(left>0?['💰 *Balance amount: '+rs(left)+'*'+(left>l.amount-s.paid?' (with interest)':''),...(s.p.end?['⏳ *Till '+fd(s.p.end)+'* (last payment date)']:['📌 As of '+fd(today())])]:['💰 *Balance amount: ₹0*','🎉 *Fully paid*'])].join('\n');
  return 'https://api.whatsapp.com/send?'+(d?'phone='+(d.length===10?'91'+d:d)+'&':'')+'text='+encodeURIComponent(m)}
 let cur=null,pto='',pex='p',fix=null,was0='';
 /* what this payment will do, worked out with the same maths before it is saved */

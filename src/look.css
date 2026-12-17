@@ -35,3 +35,5 @@ html.calm-btn .lines .sum{color:color-mix(in srgb,var(--ac) 45%,#fff)}.amt span{
 @media(max-width:620px){nav button{font-size:clamp(10px,2.85vw,13px);letter-spacing:-.02em}}
 .pmade{white-space:normal;overflow-wrap:anywhere}#pwhat{display:block;font-weight:600;font-size:max(13px,calc(14px*var(--tx)));line-height:1.45}#pwhat[hidden]{display:none}html.calm-btn #pwhat{background:color-mix(in srgb,var(--pur) 9%,var(--p1));color:var(--fg);border:1px solid color-mix(in srgb,var(--pur) 26%,var(--p1))}
 .pact{display:flex;flex-wrap:wrap;justify-content:flex-end}@media(max-width:520px){.pact{flex-direction:column;align-items:flex-end}.pact .mini{min-height:36px}}
+#sync{font-size:12px;font-weight:700;opacity:.8;white-space:nowrap;animation:syncP 1.2s ease-in-out infinite alternate}#sync.bad{color:inherit;animation:none;text-decoration:underline dotted}@keyframes syncP{from{opacity:.4}}@media(max-width:400px){#sync{font-size:11px;white-space:normal;line-height:1.1}}
+a.btn,a.mini{text-decoration:none;color:inherit}a.mini{text-decoration:underline}a.btn{color:var(--ct)}html.calm-btn a.btn{color:var(--mt)}#done #dok.t{width:100%}#done.stay .left{display:none}

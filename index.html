@@ -274,7 +274,7 @@ a.btn,a.mini{text-decoration:none;color:inherit}a.mini{text-decoration:underline
 <script>
 {
 /* raise this with every release: open pages compare it with the copy on the site */
-const VERSION='5.8';
+const VERSION='5.9';
 const $=i=>document.getElementById(i),ic=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=s=>{const t=String(s).replace(/[,\s₹]/g,'').replace(/\/-?$/,'');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN};
@@ -488,13 +488,13 @@ function houseUi(){const b=$('shouse');if(!b)return;b.hidden=!fbOk();if(b.hidden
 async function fbConnect(){try{const {auth}=await fbLoad(),g=new firebase.auth.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});feedSay='';houseUi();await auth.signInWithPopup(g)}catch(e){feedSay=/closed-by-user|cancelled/.test(e&&e.code||'')?'':'Could not connect: '+(e&&e.message||e);houseUi()}}
 /* a device only sends a loan when its own copy changed since it last looked (a payment made here, or newer data arriving here).
    Otherwise the newest copy stays, so a device still showing older data never undoes a payment made on another one */
-const MK='loan-to-myhouse-mine';
-function toHouse(add){if(!LN||!own||!hfresh)return;const h=houseBox(),F=FEED||{},seen=get(MK)||{},mine={},ids=[...new Set([...Object.keys(h.loans),...Object.keys(F),...(add?[add]:[])])];if(!ids.length)return;const o={},up={};
+const MK='loan-to-myhouse-mine';let seenMem=null;/* kept per tab: two open tabs must not take each other's view as a change */
+function toHouse(add){if(!LN||!own||!hfresh)return;const h=houseBox(),F=FEED||{},seen=seenMem||(seenMem=get(MK)||{}),mine={},ids=[...new Set([...Object.keys(h.loans),...Object.keys(F),...(add?[add]:[])])];if(!ids.length)return;const o={},up={};
  for(const id of ids){const l=loans.find(x=>x.id===id),was=[h.loans[id],F[id]].filter(Boolean).sort((a,b)=>(+b.at||0)-(+a.at||0))[0];
   const me=l?{who:l.who,amount:l.amount,start:l.start,pays:l.pays.map(p=>({pid:p.pid,amt:p.amt,date:p.date,acc:p.acc||''}))}:seen[id]?{...was,gone:1}:null,sig=me&&key(me),moved=sig&&(id===add||!was||seen[id]!==undefined&&seen[id]!==sig);
   if(sig)mine[id]=sig;else if(seen[id]!==undefined)mine[id]=seen[id];
   o[id]=moved&&!(was&&same(was,me))?{...me,at:Date.now()}:was||{...me,at:Date.now()};if(FEED&&(!F[id]||!same(F[id],o[id])))up[id]=o[id]}
- try{localStorage.setItem(MK,JSON.stringify(mine))}catch(e){}
+ seenMem=mine;try{localStorage.setItem(MK,JSON.stringify(mine))}catch(e){}
  const s=JSON.stringify({loans:o});try{if(localStorage.getItem(HK)!==s)localStorage.setItem(HK,s)}catch(e){}
  if(FEED&&fbU&&Object.keys(up).length)fbLoad().then(({fs})=>fs.doc('books/loanfeed').set({loans:JSON.parse(JSON.stringify(up))},{merge:true})).catch(e=>{feedSay='Could not send to MyHouse: '+(e&&e.message||e);houseUi()})}
 const key=x=>JSON.stringify([x.who,x.amount,x.start,x.pays,x.gone||0]),same=(a,b)=>key(a)===key(b);
